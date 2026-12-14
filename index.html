@@ -18,7 +18,13 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 #actions button{padding:9px;border-radius:50%;min-width:46px;background:#291949aa}
 footer button{width:42%;max-width:260px;min-height:60px}
 #hint{position:fixed;bottom:12%;width:95%;font-weight:800;font-size:clamp(17px,3vh,28px);text-shadow:0 2px 4px #150932}
-video{position:fixed;top:13%;right:4%;width:min(26vw,22vh);max-height:32vh;transform:scaleX(-1);border:2px solid #72ffe8;border-radius:14px;background:#251642}
+#tracker{position:fixed;top:13%;right:4%;width:min(44vw,36vh);aspect-ratio:var(--ratio,4/3);max-width:calc(35vh * var(--aspect,1.33));border:2px solid #61ffe0;border-radius:16px;overflow:hidden;background:#170f32;padding:0;min-height:0;box-shadow:0 5px 16px #10093277}
+#tracker.large{right:50%;transform:translateX(50%);width:90vw;max-width:calc(54vh * var(--aspect,1.33))}
+#tracker video,#tracker canvas{position:absolute;inset:0;display:block;width:100%;height:100%;transform:scaleX(-1);image-rendering:auto}
+#tracker video{object-fit:fill;filter:brightness(.79)}
+#tracker span{position:absolute;right:5px;top:5px;background:#170f32aa;border-radius:6px;padding:3px;display:flex}
+#tracker svg{width:16px;height:16px}
+@media(max-height:570px){#tracker{top:20%}}
 dialog{background:#241644;color:white;border:2px solid #987ffd;border-radius:19px;width:min(90vw,390px);padding:24px;line-height:1.5;touch-action:pan-y}
 dialog::backdrop{background:#0e0825bd}dialog button{margin-top:14px;width:100%}h2{margin:0}
 [hidden]{display:none!important}
@@ -29,7 +35,7 @@ dialog::backdrop{background:#0e0825bd}dialog button{margin-top:14px;width:100%}h
 <div id="actions"><button id="audioBtn" aria-label="Ses"><svg viewBox="0 0 24 24"><path d="M3 9H7L13 4V20L7 15H3Z"/><path id="waves" d="M17 8Q21 12 17 16M20 5Q27 12 20 19"/></svg></button><button id="more" aria-label="Nasıl oynanır">?</button></div></header>
 <div id="tag">Yerinde koş, engelleri aş!</div>
 <div id="choices"><button id="cam" class="hot"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="M16 10L22 6V18L16 14Z"/></svg>Kamerayla oyna</button><button id="touch"><svg viewBox="0 0 24 24"><path d="M8 12V5A2 2 0 0 1 12 5V11L18 12Q22 13 19 21H10L4 15Q3 12 6 13L8 15ZM4 8Q2 2 8 1"/></svg>Dokunarak oyna</button></div>
-<video muted autoplay playsinline hidden id="vid"></video><div id="hint" hidden></div>
+<button id="tracker" hidden aria-label="Kamera görüntüsünü büyüt veya küçült"><video muted autoplay playsinline id="vid"></video><canvas id="bones"></canvas><span><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></span></button><div id="hint" hidden></div>
 <footer hidden id="pads"><button id="run">Koş »</button><button id="leap" class="hot">Zıpla ↑</button></footer>
 </main>
 <dialog id="box"><h2 id="heading"></h2><div id="desc"></div><button id="ok" class="hot"></button><button id="home">Ana menü</button></dialog>
@@ -100,8 +106,40 @@ if(mode=='menu')modal('Nasıl oynanır?','Telefonu sabitle ve boş bir alanda t�
 else modal('Duraklatıldı','Geçilen engel sayısı '+points,'Devam et',()=>{if(mode=='cam')resetPose()})
 }
 let generation=0,pose,busy=false,base=null,samples=[],side=0,step=-Infinity,drive=0,ready=true,seen=0
-function resetPose(){base=null;samples=[];side=0;step=-Infinity;drive=0;ready=true;hint.textContent='Tüm vücudun görünsün'}
-function stop(){generation++;v.srcObject?.getTracks().forEach(t=>t.stop());v.srcObject=null;v.hidden=true}
+const tracker=$('tracker'),bones=$('bones'),ctx=bones.getContext('2d')
+tracker.onclick=()=>tracker.classList.toggle('large')
+function fitCamera(){
+if(!v.videoWidth||!v.videoHeight)return
+bones.width=v.videoWidth;bones.height=v.videoHeight
+tracker.style.setProperty('--ratio',bones.width+'/'+bones.height)
+tracker.style.setProperty('--aspect',bones.width/bones.height)
+if(mode=='cam')resetPose()
+}
+v.onresize=fitCamera
+const joints=[[11,12],[11,13],[13,15],[15,19],[12,14],[14,16],[16,20],[11,23],[12,24],[23,24],[23,25],[25,27],[27,29],[29,31],[27,31],[24,26],[26,28],[28,30],[30,32],[28,32]]
+const visible=a=>a&&a.visibility>=.35&&a.x>=0&&a.x<=1&&a.y>=0&&a.y<=1
+function skeleton(p){
+let w=bones.width,h=bones.height,u=Math.max(1,Math.min(w,h)/140)
+ctx.clearRect(0,0,w,h)
+if(!p)return
+let pt=a=>[a.x*w,a.y*h]
+ctx.lineCap='round';ctx.lineJoin='round'
+let neck={x:(p[11].x+p[12].x)/2,y:(p[11].y+p[12].y)/2,visibility:Math.min(p[11].visibility,p[12].visibility)}
+let links=joints.map(([i,j])=>[p[i],p[j]])
+links.push([neck,p[0]])
+for(let border of [true,false]){
+ctx.beginPath()
+for(let [a,b] of links)if(visible(a)&&visible(b)){ctx.moveTo(...pt(a));ctx.lineTo(...pt(b))}
+ctx.strokeStyle=border?'#12102bc9':'#41ffe2';ctx.lineWidth=u*(border?2.3:1.25);ctx.stroke()
+}
+for(let a of new Set(links.flat()))if(visible(a)){
+ctx.beginPath();ctx.arc(...pt(a),u*1.72,0,Math.PI*2)
+ctx.fillStyle=a.visibility<.58?'#ffb12a':'#fffad3';ctx.fill()
+ctx.lineWidth=u*.65;ctx.strokeStyle='#242142';ctx.stroke()
+}
+}
+function resetPose(){tracker.classList.add('large');skeleton(null);base=null;samples=[];side=0;step=-Infinity;drive=0;ready=true;hint.textContent='Tüm vücudun görünsün'}
+function stop(){generation++;v.srcObject?.getTracks().forEach(t=>t.stop());v.srcObject=null;tracker.hidden=true;skeleton(null)}
 function start(m){
 stop();mode=m;held=false;d=speed=z=vy=phase=points=0;wall=Math.min(W*.86,350);resetPose()
 $('tag').hidden=$('choices').hidden=m!='menu';$('pads').hidden=m!='touch';hint.hidden=m!='cam';$('more').textContent=m=='menu'?'?':'Ⅱ';$('more').ariaLabel=m=='menu'?'Nasıl oynanır':'Duraklat'
@@ -120,25 +158,29 @@ document.onvisibilitychange=()=>{if(document.hidden&&mode!='menu'&&!box.open)$('
 onpagehide=()=>start('menu')
 function detect(p,t){
 if(mode!='cam'||box.open)return
-if(!p||[11,12,23,24,25,26,27,28].some(i=>p[i].visibility<.46||p[i].y>.999||p[i].y<0)){
-drive=0;samples=[];hint.textContent='Dizlerin ve ayakların görünsün';return}
+skeleton(p)
+if(!p||[11,12,23,24,25,26,27,28].some(i=>!visible(p[i]))){
+if(!base||t-seen>240){drive=0;samples=[];hint.textContent=!p?'Kameranın karşısına geç':!visible(p[11])||!visible(p[12])?'Omuzların görünsün':'Dizlerin ve ayakların görünsün'}
+if(base&&t-seen>1600)resetPose();return}
 seen=t
-let avg=i=>(p[i].y+p[i+1].y)/2,hip=avg(23),shoulder=avg(11),feet=avg(27),len=feet-shoulder,delta=p[25].y-p[26].y
+let avg=i=>(p[i].y+p[i+1].y)/2,hip=avg(23),shoulder=avg(11),feet=avg(27),len=feet-shoulder,delta=p[25].y-p[26].y,ankle=p[27].y-p[28].y
 if(len<.28){drive=0;hint.textContent='Kameraya biraz yaklaş';return}
 if(!base){
 if(Math.abs(delta)>len*.064||Math.abs(p[27].y-p[28].y)>len*.09||samples.length&&Math.abs(samples[0].hip-hip)>len*.035)samples=[]
-samples.push({hip,feet,shoulder,len,t,delta})
-hint.textContent='Dik dur ve bekle…'
-if(t-samples[0].t>1250&&samples.length>=5){base={};for(let k of ['hip','feet','shoulder','len','delta'])base[k]=samples.reduce((s,a)=>s+a[k],0)/samples.length;tone(700)}
+samples.push({hip,feet,shoulder,len,t,delta,ankle})
+hint.textContent='Dik dur ve bekle… '+Math.min(100,Math.floor((t-samples[0].t)/12.5))+'%'
+if(t-samples[0].t>1250&&samples.length>=5){base={};for(let k of ['hip','feet','shoulder','len','delta','ankle'])base[k]=samples.reduce((s,a)=>s+a[k],0)/samples.length;tracker.classList.remove('large');tone(700)}
 return}
 let h=base.len,rise=(base.hip-hip)/h,up=(base.feet-Math.max(p[27].y,p[28].y))/h
-if(ready&&rise>.05&&up>.026&&base.shoulder-shoulder>h*.024){jump();ready=false}
+if(ready&&rise>.038&&up>.018&&base.shoulder-shoulder>h*.018){jump();ready=false}
 if(rise<.024&&up<.02)ready=true
-let diff=(delta-base.delta)/h,sign=Math.sign(diff)
-if(Math.abs(diff)>.048&&sign!=side&&t-step>115){
+let diff=(delta-base.delta)/h
+if(Math.abs(diff)<.032&&Math.abs(ankle-base.ankle)>.065*h)diff=(ankle-base.ankle)/h
+let sign=Math.sign(diff)
+if(Math.abs(diff)>.032&&sign!=side&&t-step>115){
 drive=t-step<1000?Math.min(184,108+22500/(t-step)):105;side=sign;step=t
 }
-if(t-step>760){drive=0;side=0}
+if(t-step>680){drive=0;side=0}
 if(!drive&&ready&&Math.abs(rise)<.08)for(let k of ['hip','feet','shoulder','len'])base[k]+=.025*(({hip,feet,shoulder,len})[k]-base[k])
 hint.textContent=z?'Zıpladın!':drive?'Koşuyorsun':'Yerinde koş'
 }
@@ -147,7 +189,7 @@ hint.textContent='Kamera izni bekleniyor…'
 try{
 let stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:640},height:{ideal:480}}})
 if(id!=generation){stream.getTracks().forEach(t=>t.stop());return}
-v.srcObject=stream;v.hidden=false;await v.play()
+v.srcObject=stream;tracker.hidden=false;await v.play();fitCamera()
 if(id!=generation)return
 hint.textContent='Hareket algılama yükleniyor…'
 if(!pose){pose=new Pose({locateFile:f=>'./'+f});pose.setOptions({modelComplexity:0,smoothLandmarks:true,minDetectionConfidence:.5,minTrackingConfidence:.5})}
