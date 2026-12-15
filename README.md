@@ -1,9 +1,11 @@
-# Volt Run
+# Volt Run 3D
 
-[Oyunu aç](https://cinomick.github.io/volt-run/)
+[Şehir koşusunu aç](https://cinomick.github.io/volt-run/?v=3)
 
-Telefonu sabitle, ön kamerada tüm vücudun görünecek şekilde dik dur. Hazır olduğunda dizlerini sırayla kaldırarak yerinde koş ve kırmızı kutulardan önce hafifçe zıpla. Dokunmatik modda Koş düğmesine basılı tut ve Zıpla düğmesine dokun. Klavyede sağ ok ve boşluk tuşlarıyla oynayabilirsin.
+Telefonu sabitle ve başından ayaklarına kadar ön kameraya sığacak şekilde boş bir alanda dik dur. Ayar tamamlanınca yerinde koş. Turuncu engellerde hafifçe zıpla. Turkuaz bariyerler için dizlerini bükerek eğil ve bariyeri geçince doğrul. Kamera görüntüsüne dokunarak büyütebilirsin. Yeniden ayarlamak için duraklatıp devam et.
 
-Görüntü tarayıcı içinde işlenir. Kamera görüntüsü kaydedilmez veya gönderilmez.
+Dokunmatik modda Koş’a bir kez dokun. Zıpla’ya dokun veya Eğil’i basılı tut. Klavyede sağ ok koşuyu açıp kapatır, boşluk zıplatır ve aşağı ok eğilmeni sağlar.
 
-Pose estimation uses @mediapipe/pose 0.5.1675469404, Copyright The MediaPipe Authors, Apache License 2.0. See LICENSE-MediaPipe.txt.
+Görüntüler cihazda işlenir, kaydedilmez ve gönderilmez. Rekor tarayıcıda saklanır.
+
+Three.js r160 (MIT, LICENSE-Three.txt). MediaPipe Pose 0.5.1675469404 (Apache 2.0, LICENSE-MediaPipe.txt).
