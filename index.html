@@ -48,16 +48,22 @@ footer button{flex:1;padding:10px 3px;min-height:clamp(44px,8vh,72px)}
 @media(max-height:570px){#tag{top:6%}#cue{top:4%}#choices button{height:42px}#hint{bottom:2%}}
 @media(max-width:500px){#tag{top:16%}#stats{font-size:14px}main{padding-inline:3vw}#choices{margin-bottom:0}}
 #tuning{margin-top:12px;text-align:left}#tuning output{float:right;color:#62ffdd}#tuning input{width:100%;height:30px;accent-color:#62ffdd}#tuning small{display:block;font-weight:500;color:#e4ddff}#tuning button{border:none;background:none;padding:0;font-size:14px;margin:0;box-shadow:none;color:#62ffdd}dialog{max-height:93dvh;overflow-y:auto}dialog *{touch-action:pan-y}dialog input{touch-action:none}
+#health{position:fixed;bottom:1%;padding:4px 10px;font-size:13px;background:#170e32ed;border-radius:8px}
+#progress{position:fixed;bottom:13%;width:min(78vw,330px);height:9px;accent-color:#52ffe3}
+#model{font:inherit;background:#352264;color:white;padding:9px;border-radius:9px;width:100%;margin:6px 0 12px}
+#tuning #again{width:100%;margin:6px 0;font-size:15px}
+#hint{bottom:5.5%;max-width:94vw}
+@media(max-height:570px){#health{left:2%;bottom:2%;font-size:12px}#hint{bottom:2%;font-size:14px}#progress{bottom:15%}#tracker.large{top:18%}}
 </style>
 <canvas id="art"></canvas>
 <main><header><div id="stats"><svg viewBox="0 0 24 24"><path d="M6 3H18V9Q18 16 12 16T6 9ZM6 5H2Q2 12 7 12M18 5H22Q22 12 17 12M12 16V21M7 21H17"/></svg><span id="score"></span></div>
 <div id="actions"><button id="audioBtn" aria-label="Ses"><svg viewBox="0 0 24 24"><path d="M3 9H7L13 4V20L7 15H3Z"/><path id="waves" d="M17 8Q21 12 17 16M20 5Q27 12 20 19"/></svg></button><button id="more" aria-label="Nasıl oynanır">?</button></div></header>
 <div id="tag"><b>VOLT <i>RUN</i></b><small>ŞEHİR KOŞUSU</small></div>
 <div id="choices"><button id="cam" class="hot"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="M16 10L22 6V18L16 14Z"/></svg>Kamerayla oyna</button><button id="touch"><svg viewBox="0 0 24 24"><path d="M8 12V5A2 2 0 0 1 12 5V11L18 12Q22 13 19 21H10L4 15Q3 12 6 13L8 15ZM4 8Q2 2 8 1"/></svg>Dokunarak oyna</button></div>
-<button id="tracker" hidden aria-label="Kamera görüntüsünü büyüt veya küçült"><video muted autoplay playsinline id="vid"></video><canvas id="bones"></canvas><span><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></span></button><div id="hint" hidden></div>
+<button id="tracker" hidden aria-label="Kamera görüntüsünü büyüt veya küçült"><video muted autoplay playsinline id="vid"></video><canvas id="bones"></canvas><span><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></span></button><progress hidden id="progress" max="10000"></progress><div hidden id="health"></div><div id="hint" hidden></div>
 <div id="cue" hidden></div><footer hidden id="pads"><button id="run">Koş</button><button id="duck">Eğil ↓</button><button id="leap" class="hot">Zıpla ↑</button></footer>
 </main>
-<dialog id="box"><h2 id="heading"></h2><div id="desc"></div><section hidden id="tuning"><label for="strideTune">Adım hassasiyeti <output id="strideVal"></output></label><input type="range" min="70" max="140" step="5" id="strideTune"><label for="leapTune">Zıplama hassasiyeti <output id="leapVal"></output></label><input type="range" min="70" max="140" step="5" id="leapTune"><small>Adımların kaçıyorsa ilk ayarı artır. Koşarken zıplıyorsa ikinci ayarı azalt.</small><button id="defaults">Ayarları sıfırla</button></section><button id="ok" class="hot"></button><button id="home">Ana menü</button></dialog>
+<dialog id="box"><h2 id="heading"></h2><div id="desc"></div><section hidden id="tuning"><label for="model">Takip modeli</label><select id="model"><option value="auto">Otomatik · Full / Lite</option><option value="0">Lite · hızlı</option><option value="1">Full · dengeli</option><option value="2">Heavy · 28 MB</option></select><button id="again">Hareketlerimi yeniden ölç</button><label for="strideTune">Adım hassasiyeti <output id="strideVal"></output></label><input type="range" min="70" max="140" step="5" id="strideTune"><label for="leapTune">Zıplama hassasiyeti <output id="leapVal"></output></label><input type="range" min="70" max="140" step="5" id="leapTune"><small>Adımların kaçıyorsa ilk ayarı artır. Koşarken zıplıyorsa ikinci ayarı azalt.</small><button id="defaults">Ayarları sıfırla</button></section><button id="ok" class="hot"></button><button id="home">Ana menü</button></dialog>
 <script src="./three.min.js"></script><script src="./pose.js"></script>
 <script>
 const $=id=>document.getElementById(id),c=$('art'),v=$('vid'),box=$('box'),hint=$('hint')
@@ -252,7 +258,7 @@ $('tuning').hidden=!(mode=='cam'&&title=='Duraklatıldı');duck=false;$('heading
 box.oncancel=e=>{e.preventDefault();$('home').click()}
 $('home').onclick=()=>{box.close();start('menu')}
 $('more').onclick=()=>{
-if(mode=='menu')modal('Nasıl oynanır?','Telefonu sabitle ve boş bir alanda tüm vücudun görünene kadar geri çekil. Yerinde koş. Turuncu engelde zıpla, turkuazda dizlerini büküp eğil. Görüntü cihazında kalır. Dokunmatik modda Koş’a bir kez dokun. Zıpla’ya bas veya Eğil’i basılı tut. Klavyede sağ ok, boşluk ve aşağı oku kullan.','Anladım',()=>{},false)
+if(mode=='menu')modal('Nasıl oynanır?','Telefonu sabitle. Tüm vücudun görünürken 10 saniyelik hareket ayarını takip et. Yerinde koş. Turuncu engelde zıpla, turkuazda dizlerini büküp eğil. Görüntü cihazında kalır. Dokunmatik modda Koş’a bir kez dokun. Zıpla’ya bas veya Eğil’i basılı tut. Klavyede sağ ok, boşluk ve aşağı oku kullan.','Anladım',()=>{},false)
 else modal('Duraklatıldı','Geçilen engel sayısı '+points,'Devam et',()=>{if(mode=='cam')resetPose()})
 }
 let generation=0,pose,busy=false,base=null,samples=[],side=0,step=-Infinity,drive=0,ready=true,seen=0
@@ -288,13 +294,13 @@ ctx.fillStyle=a.visibility<.58?'#ffb12a':'#fffad3';ctx.fill()
 ctx.lineWidth=u*.65;ctx.strokeStyle='#242142';ctx.stroke()
 }
 }
-function resetPose(){clearMotion();duck=false;grace=speed=0;tracker.classList.add('large');skeleton(null);base=null;samples=[];side=0;step=-Infinity;drive=0;ready=true;hint.textContent='Tüm vücudun görünsün'}
-function stop(){generation++;v.srcObject?.getTracks().forEach(t=>t.stop());v.srcObject=null;tracker.hidden=true;skeleton(null)}
+function resetPose(){recovering=false;clearMotion();stepTimes=[];lastGood=[];lostAt=null;training=null;$('progress').hidden=mode!=='cam'||!!profile;$('progress').value=0;duck=false;grace=speed=0;tracker.classList.add('large');skeleton(null);base=null;samples=[];side=0;step=-Infinity;drive=0;ready=true;hint.textContent='Tüm vücudun görünsün'}
+function stop(){$('health').hidden=$('progress').hidden=true;generation++;v.srcObject?.getTracks().forEach(t=>t.stop());v.srcObject=null;tracker.hidden=true;skeleton(null)}
 function start(m){
 stop();mode=m;resize();held=false;d=speed=z=vy=phase=points=0;wall=19;auto=duck=false;fold=grace=kind=0;$('run').textContent="Koş";$('run').classList.remove("active");resetPose()
 $('tag').hidden=$('choices').hidden=m!='menu';$('pads').hidden=m!='touch';hint.hidden=m!='cam';$('more').textContent=m=='menu'?'?':'Ⅱ';$('more').ariaLabel=m=='menu'?'Nasıl oynanır':'Duraklat'
 if(m!='menu'){sound();tone(600)}
-if(m=='cam')camera(generation)
+if(m=='cam'){$('health').hidden=false;$('health').textContent='Kamera';camera(generation)}
 }
 $('cam').onclick=()=>start('cam');$('touch').onclick=()=>start('touch')
 let fold=0,duck=false,kind=0,grace=0,auto=false,clock=0
@@ -328,9 +334,117 @@ function clearMotion(){
 cadence=340;previous=lastLeg=standingAt=0;airAt=groundAt=null;smoothed=[];historyPose=[];seen=-Infinity
 }
 const med=xs=>xs.slice().sort((a,b)=>a-b)[xs.length>>1]
+let recovering=false,profile=null,training=null,quality=0,stepTimes=[],lastReport=0,lastGood=[],lostAt=null
+let active=-1,automatic=1,switching=false,heavyURL,perf=[],rate=0,requested='auto',failedModel=false
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
+const modelNames=['Lite','Full','Heavy']
+const wanted=()=>requested==='auto'?automatic:Number(requested)
+function angle(p,i){
+let a=p[i],b=p[i+2],c=p[i+4],aspect=v.videoWidth/v.videoHeight||1
+let x=(a.x-b.x)*aspect,y=a.y-b.y,u=(c.x-b.x)*aspect,w=c.y-b.y
+return Math.acos(clamp((x*u+y*w)/(Math.hypot(x,y)*Math.hypot(u,w)||1),-1,1))*180/Math.PI
+}
+function report(p,t){
+let good=0
+for(let i of [11,12,23,24,25,26,27,28])if(visible(p?.[i]))good+=p[i].visibility
+quality=p?.length?quality*.55+good/8*.45:0
+if(t-lastReport<160)return
+lastReport=t
+let tag=$('health')
+tag.style.color=quality>.78?'#72ffe2':quality>.48?'#ffdc82':'#ff9eaa'
+tag.textContent=(modelNames[active]||'…')+' · '+(quality>.78?'İyi':quality>.48?'Kısmi':'Zayıf')+(rate?' · '+rate+' fps':'')+(drive?' · '+Math.round(60000/cadence)+' adım/dk':'')
+}
+function teach(t,frame){
+let s=training
+if(!s)return
+if(!frame){s.tick=t;return}
+s.ms+=Math.min(180,Math.max(0,t-s.tick));s.tick=t
+let stage=s.ms<3500?0:s.ms<6000?1:2
+s.rows[stage].push(frame)
+let end=[3500,6000,8700][stage]
+hint.textContent=(stage+2)+'/4  '+['Yerinde koş','Hafifçe zıpla','Dizlerini büküp eğil'][stage]+'  ·  '+Math.ceil((end-s.ms)/1000)+' sn'
+$('progress').value=1300+s.ms
+if(s.ms<8700)return
+let [run,air,bend]=s.rows
+let quant=(rows,fn,q)=>{let a=rows.map(fn).filter(Number.isFinite).sort((a,b)=>a-b);return a[Math.floor((a.length-1)*q)]||0}
+let amplitude=quant(run,r=>Math.abs(r.k),.8),bounce=quant(run,r=>r.rise,.96)
+let peak=quant(air,r=>Math.min(r.rise,r.up*1.45,-r.drop*1.35),.94)
+let depth=quant(bend,r=>Math.min(r.drop,-r.rise*1.9),.87)
+let flex=quant(run,r=>Math.abs(r.flex),.8)
+profile={stride:amplitude>.026?clamp(amplitude*.41,.018,.045):.026,
+jump:clamp(Math.max(peak>.05?peak*.59:.058,bounce+.013),.044,.094),
+dip:depth>.07?clamp(depth*.54,.063,.136):.095,
+knee:flex>12?clamp(flex*.48,10,24):16}
+training=null
+$('progress').hidden=true
+tone(910);let upright=base;resetPose();base=upright;seen=lastLeg=t;recovering=true
+hint.textContent='Ayar tamam · Dik dur'
+}
+$('again').onclick=()=>{profile=null;box.close();resetPose()}
+$('model').onchange=()=>{requested=$('model').value;automatic=1;failedModel=false;perf=[]}
+function monitor(ms){
+if(!Number.isFinite(ms)||ms<=0||ms>900)return
+perf.push(ms);if(perf.length>28)perf.shift()
+if(perf.length<8)return
+let dt=med(perf)
+rate=Math.round(1000/dt)
+if(requested==='auto'&&active===1&&perf.length>=24&&dt>83)automatic=0
+}
+async function prepareModel(n){
+if(n===2&&!heavyURL){
+const chunks=await Promise.all(['aa','ab'].map(async suffix=>{
+const resp=await fetch('./heavy-'+suffix)
+if(!resp.ok)throw Error('model')
+return resp.arrayBuffer()
+}))
+const blob=new Blob(chunks,{type:'application/octet-stream'})
+if(blob.size!==27709200)throw Error('model size')
+heavyURL=URL.createObjectURL(blob)
+}
+if(!pose)pose=new Pose({locateFile:f=>f==='pose_landmark_heavy.tflite'?heavyURL:'./'+f})
+pose.setOptions({modelComplexity:n,smoothLandmarks:true,minDetectionConfidence:.55,minTrackingConfidence:.55})
+await pose.initialize()
+active=n;rate=0;perf=[]
+}
+async function streamPose(id){
+let processed=-1,prev=0
+while(id===generation){
+if(box.open)prev=0
+if(!box.open&&v.readyState>=2&&!busy&&processed!==v.currentTime){
+busy=true
+try{
+if((active!==wanted()||!pose)&&!(training&&requested==='auto'&&active===1)){
+switching=true
+hint.textContent=modelNames[wanted()]+' yükleniyor…'
+await prepareModel(wanted())
+prev=0
+if(id!==generation)return
+resetPose()
+}
+processed=v.currentTime
+pose.onResults(r=>{
+if(id!==generation||box.open)return
+let now=performance.now()
+if(prev)monitor(now-prev)
+prev=now
+detect(r.poseLandmarks,now)
+})
+await pose.send({image:v})
+}catch(err){
+if(id!==generation)return
+if(failedModel||wanted()===0)throw err
+failedModel=true;requested='auto';$('model').value='auto';automatic=0;active=-1
+try{await pose?.close()}catch{}
+pose=null
+}finally{busy=false;switching=false}
+}
+await new Promise(requestAnimationFrame)
+}
+}
+
 function detect(p,t){
 if(mode!='cam'||box.open)return
-let elapsed=t-previous;previous=t
+report(p,t);let elapsed=t-previous;previous=t
 if(elapsed>300)smoothed=[]
 if(p){
 let a=1-Math.exp(-Math.max(5,elapsed)/38)
@@ -344,8 +458,8 @@ return {...q,x:old.x+(q.x-old.x)*mix,y:old.y+(q.y-old.y)*mix}
 skeleton(p?smoothed:null)
 let pair=i=>p&&visible(p[i])&&visible(p[i+1])
 let knees=pair(25),feetOK=pair(27)
-if(!pair(11)||!pair(23)||(!base&&(!knees||!feetOK))){
-samples=[];airAt=null
+if(!pair(11)||!pair(23)||((!base||training)&&(!knees||!feetOK))){
+samples=[];airAt=null;if(training)teach(t,null);lostAt??=t
 if(!base||t-seen>220)hint.textContent=!p?'Kameranın karşısına geç':!pair(11)?'Omuzların görünsün':!pair(23)?'Kalçan görünsün':'Dizlerin ve ayakların görünsün'
 if(base&&t-seen>1600)resetPose()
 return
@@ -355,38 +469,56 @@ if(!base){
 if(len<.28){samples=[];hint.textContent='Kameraya biraz yaklaş';return}
 if(Math.abs(delta)>len*.08||Math.abs(ankle)>len*.1||elapsed>300||samples.length&&Math.abs(samples[0].hip-hip)>len*.034)samples=[]
 samples.push({hip,feet,shoulder,len,t,delta,ankle,left:p[27].y,right:p[28].y})
-hint.textContent='Dik dur ve bekle… '+Math.min(100,Math.floor((t-samples[0].t)/13))+'%'
+$('progress').value=Math.min(1300,t-samples[0].t);hint.textContent=(profile?'Dik dur · ':'1/4  Dik dur · ')+Math.min(100,Math.floor((t-samples[0].t)/13))+'%'
 if(t-samples[0].t>=1300&&samples.length>=6){
 base={}
 for(let k of ['hip','feet','shoulder','len','delta','ankle','left','right'])base[k]=med(samples.map(a=>a[k]))
 base.noise=Math.min(.013,med(samples.map(a=>Math.abs(a.hip-base.hip)))/base.len)
 base.jitter=Math.min(.012,med(samples.map(a=>Math.abs(a.delta-base.delta)))/base.len)
-seen=lastLeg=t;tracker.classList.remove('large');tone(700)
+seen=lastLeg=t;lostAt=null;tone(700)
+if(!profile){training={ms:0,tick:t,rows:[[],[],[]]};$('progress').hidden=false}
+else{tracker.classList.remove('large');$('progress').hidden=true}
 }
 return
 }
 let h=base.len,rise=(base.hip-hip)/h,drop=(shoulder-base.shoulder)/h
 if(knees||feetOK||duck||drop>.09&&rise<-.04)lastLeg=t
 if(t-lastLeg>450){hint.textContent='Dizlerin veya ayakların görünsün';if(t-lastLeg>1600)resetPose();return}
-if(t-seen>350){side=drive=0;step=-Infinity;historyPose=[];airAt=null}
+if(t-seen>440){side=drive=0;step=-Infinity;historyPose=[];airAt=null}
 seen=t
 let k=knees?(delta-base.delta)/h:0,b=feetOK?(ankle-base.ankle)/h:0
 let left=(base.left-p[27].y)/h,right=(base.right-p[28].y)/h
-let threshold=Math.max(.026,base.jitter*3)*100/prefs.stride
-let signal=Math.abs(k)>=threshold?k:Math.abs(b)>.049*100/prefs.stride?b:0
+let flex=knees&&feetOK?angle(p,23)-angle(p,24):0
+if(training){
+if(!knees||!feetOK){teach(t,null);hint.textContent='Dizlerin ve ayakların görünsün';return}
+teach(t,{k,rise,drop,up:Math.min(left,right),flex});return
+}
+if(recovering){
+hint.textContent='Ayar tamam · Dik dur'
+if(Math.abs(drop)<.06&&Math.abs(rise)<.04&&feetOK&&knees){
+standingAt||=t
+if(t-standingAt>300){recovering=false;tracker.classList.remove('large');tone(720)}
+}else standingAt=0
+return
+}
+if(lostAt!==null&&t-lostAt>300){historyPose=[];airAt=null}
+lostAt=null
+let threshold=Math.max(profile.stride,base.jitter*3)*100/prefs.stride
+let signal=Math.abs(k)>=threshold?k:Math.abs(b)>.049*100/prefs.stride?b:Math.abs(flex)>profile.knee&&Math.abs(k)>.009&&flex*k>0?flex:0
 if(!signal&&t-step>550)side=0
 let sign=Math.sign(signal),running=t-step<Math.max(750,cadence*2.1)
-if(!duck&&!z&&drop>.095&&rise<-.045){duck=true;grace=speed>1||drive?1.25:0;tone(330)}
-if(duck&&drop<.048&&rise>-.036)duck=false
+if(!duck&&!z&&drop>profile.dip&&rise<-profile.dip*.43){duck=true;grace=speed>1||drive?1.25:0;tone(330)}
+if(duck&&drop<profile.dip*.48&&rise>-.036)duck=false
 if(duck){hint.textContent='Eğildin';drive=side=0;step=-Infinity;airAt=null;historyPose=[];return}
 // Compare both feet to their own floor levels. Reject alternating strides.
-let aligned=Math.abs(k)<.054&&Math.abs(b)<.068
-let limit=((running?.062:.047)+base.noise*1.4)*100/prefs.leap
+let aligned=Math.abs(k)<.054&&Math.abs(b)<.068&&Math.abs(flex)<29
+let limit=((running?profile.jump:Math.min(.051,profile.jump*.85))+base.noise*1.4)*100/prefs.leap
 let raised=feetOK&&Math.min(left,right)>limit*.58&&rise>limit&&-drop>limit*.66
 let inAir=raised&&(aligned||rise>limit*1.65&&Math.min(left,right)>limit)
 historyPose=historyPose.filter(o=>t-o.t<320)
-historyPose.push({t,rise})
-let takeoff=rise-Math.min(...historyPose.map(o=>o.rise))>limit*.58
+historyPose.push({t,rise,up:Math.min(left,right),sign})
+let liftTrend=historyPose.some(a=>a.t<t&&a.up<limit*.48)
+let takeoff=liftTrend&&rise-Math.min(...historyPose.map(o=>o.rise))>limit*.58
 if(ready&&!z&&inAir&&(takeoff||airAt!==null)){
 if(airAt===null)airAt=t
 if(t-airAt>=24||rise>limit*1.25&&Math.min(left,right)>limit*.95&&Math.abs(b)<.036&&Math.abs(k)<.04){
@@ -401,9 +533,11 @@ if(t-groundAt>=85)ready=true
 }
 if(sign&&sign!==side&&t-step>110&&!inAir&&!z){
 let interval=t-step
-if(interval<850)cadence=.68*cadence+.32*interval
-else cadence=340
-drive=interval<850?Math.min(180,113+16500/cadence):125
+if(interval<850){
+stepTimes.push(interval);if(stepTimes.length>4)stepTimes.shift()
+cadence=.55*cadence+.45*med(stepTimes)
+}else{cadence=360;stepTimes=[]}
+drive=interval<850?clamp(83+60000/cadence*.43,112,186):118
 side=sign;step=t
 }
 if(t-step>Math.min(860,Math.max(600,cadence*1.95))){drive=0}
@@ -414,6 +548,7 @@ let values={hip,feet,shoulder,len,delta,ankle,left:p[27].y,right:p[28].y}
 for(let k in values)base[k]+=(values[k]-base[k])*Math.min(.06,elapsed/2200)
 }
 }else standingAt=0
+lastGood.push({t,drive});if(lastGood.length>4)lastGood.shift()
 hint.textContent=z?'Zıpladın!':!feetOK?'Ayaklarını kadraja al':drive?'Koşuyorsun':'Yerinde koş'
 }
 async function camera(id){
@@ -424,14 +559,7 @@ if(id!=generation){stream.getTracks().forEach(t=>t.stop());return}
 v.srcObject=stream;tracker.hidden=false;await v.play();fitCamera()
 if(id!=generation)return
 hint.textContent='Hareket algılama yükleniyor…'
-if(!pose){pose=new Pose({locateFile:f=>'./'+f});pose.setOptions({modelComplexity:0,smoothLandmarks:true,minDetectionConfidence:.5,minTrackingConfidence:.5})}
-let processed=-1;while(id==generation){
-if(!box.open&&v.readyState>=2&&!busy&&processed!==v.currentTime){
-processed=v.currentTime;busy=true
-try{pose.onResults(r=>{if(id==generation)detect(r.poseLandmarks,performance.now())});await pose.send({image:v})}finally{busy=false}
-}
-await new Promise(requestAnimationFrame)
-}
+await streamPose(id)
 }catch(e){
 if(id!=generation)return
 let msg=v.srcObject?'Hareket algılama yüklenemedi. Bağlantını kontrol edip tekrar dene.':'Safari veya Chrome’da kamera iznini kontrol et.'
@@ -440,8 +568,13 @@ stop();if(box.open)box.close();modal('Kamera modu açılamadı',msg,'Dokunarak o
 function simulate(dt,now){
 if(box.open)return
 if(mode=='menu'){phase+=dt*7;return}
-if(mode=='cam'&&(!base||now-seen>350))return
+if(mode=='cam'&&(!base||recovering||training||switching||now-seen>440))return
 let goal=mode=='touch'?(auto?8.8:0):drive/19
+if(mode==='cam'&&now-seen>130&&drive&&lastGood.length){
+let recent=lastGood.map(a=>a.drive)
+let projected=clamp(drive+(drive-recent[0])*.3,100,186)
+goal=projected/19*(1-.42*clamp((now-seen-180)/260,0,1))
+}
 grace=Math.max(0,grace-dt)
 if(mode=='cam'&&grace>0)goal=Math.max(goal,7.7)
 speed+=(goal-speed)*Math.min(1,dt*(mode=="cam"&&goal>0?8:13))
@@ -462,11 +595,12 @@ while(clock>=1/120){simulate(1/120,now);clock-=1/120}
 draw(now/1000)
 $('score').textContent=mode=='menu'?'Rekor '+record+' m':Math.floor(d)+' m · '+points+' engel'
 let a=$('cue'),gap=wall-d,wait=mode=='touch'&&!auto&&speed<.2
-a.hidden=mode=='menu'||box.open||mode=='cam'&&(!base||now-seen>350)
+a.hidden=mode=='menu'||box.open||mode=='cam'&&(!base||recovering||training||switching||now-seen>440)
 a.className=kind?'blue':'red'
 a.textContent=wait?'Koş’a dokun':gap<(mode=='cam'?6.2:5.9)?kind?'↓ EĞİL':'↑ ZIPLA':(kind?'↓ Eğil':'↑ Zıpla')+'  ·  '+Math.ceil(gap)+' m'
 requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
 </script></html>
+
 
