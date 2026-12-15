@@ -64,7 +64,64 @@ let W,H,Y,mode='menu',d=0,speed=0,z=0,vy=0,held=false,phase=0,wall=315,points=0,
 try{record=+localStorage.voltCity||0}catch{}
 const T=window.THREE
 let renderer
-try{renderer=new T.WebGLRenderer({canvas:c,alpha:true,antialias:true})}catch(e){$('desc').textContent='3D görüntü açılamadı. WebGL destekleyen bir tarayıcıda tekrar dene.';$('home').hidden=true;$('ok').textContent='Yenile';$('ok').onclick=()=>location.reload();box.showModal();throw e}
+function software(){
+let pen=c.getContext('2d'),scale=1
+const m=new T.Matrix4(),view=new T.Matrix4(),local=new T.Matrix4(),pt=new T.Vector3(),col=new T.Color()
+const vertices=Array.from({length:8},(_,i)=>new T.Vector3(i&1?.5:-.5,i&2?.5:-.5,i&4?.5:-.5))
+const faces=[[4,5,7,6],[1,0,2,3],[0,4,6,2],[5,1,3,7],[2,6,7,3],[4,0,1,5]]
+function render(sc,cam){
+let w=c.width,h=c.height
+pen.clearRect(0,0,w,h)
+cam.updateMatrixWorld();sc.updateMatrixWorld()
+view.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
+function project(x,y,z){
+pt.set(x,y,z).applyMatrix4(view);return [(1+pt.x)*w*.5,(1-pt.y)*h*.5]}
+function polygon(ps,k){pen.fillStyle=k;pen.beginPath();for(let p of ps)pen.lineTo(...p);pen.closePath();pen.fill()}
+function lane(x,width,k){polygon([project(x,0,-99),project(x+width,0,-99),project(x+width,0,5),project(x,0,5)],k)}
+lane(-25,50,'#534668');lane(-3.75,7.5,'#332943')
+for(let s of [-1,1]){lane(s*3.71,.09,'#50fcee');lane(s*3.34,.055,'#ff91bd')}
+let polys=[]
+function add(matrix,color,basic,city){
+let e=matrix.elements,x=e[12],z=e[14],y=e[13]
+if(city&&(z>2||z< -64||Math.abs(x)>(6-z)*cam.aspect+6||y>12-z||e[0]>3&&e[10]>50||e[10]>50))return
+if(city&&e[10]>10)return
+m.multiplyMatrices(view,matrix)
+let ps=vertices.map(v=>{pt.copy(v).applyMatrix4(m);return [(1+pt.x)*w*.5,(1-pt.y)*h*.5]})
+let fog=1-Math.exp(-.00056*(5-z)**2)
+faces.forEach((f,i)=>{
+let a=ps[f[0]],b=ps[f[1]],q=ps[f[2]]
+if((b[0]-a[0])*(q[1]-a[1])>=(b[1]-a[1])*(q[0]-a[0]))return
+let light=basic?1:[1,.92,.89,.74,1.12,.67][i]
+let k=color.map((n,j)=>Math.min(255,Math.floor(n*light*(1-fog)+[255,157,157][j]*fog)))
+let dist=city?Math.hypot(x,cam.position.z-z)-Math.max(e[0],e[10])*.38:cam.position.z-z-(i<2?Math.abs(e[10])*.5:i<4?Math.abs(e[2])*.5:0)-y*.078
+if(city&&Math.abs(x)<2)dist+=90
+polys.push([dist,f.map(j=>ps[j]),'rgb('+k.join(',')+')'])
+})
+}
+function paint(root){
+polys=[]
+root.traverseVisible(o=>{
+if(!o.isMesh)return
+for(let i=0;i<(o.isInstancedMesh?o.count:1);i++){
+if(o.isInstancedMesh){o.getMatrixAt(i,local);local.premultiply(o.matrixWorld);o.getColorAt(i,col)}
+else{local.copy(o.matrixWorld);col.copy(o.material.color)}
+let n=col.getHex()
+add(local,[n>>16,n>>8&255,n&255],o.material.isMeshBasicMaterial,root==street)
+}})
+polys.sort((a,b)=>b[0]-a[0])
+for(let p of polys)polygon(p[1],p[2])
+}
+paint(street);let skyY=project(0,0,-99)[1],fade=pen.createLinearGradient(0,skyY,0,skyY+h*.07);fade.addColorStop(0,"#ffae87");fade.addColorStop(1,"#ffae8700");pen.fillStyle=fade;pen.fillRect(w*.5-h*.048,skyY-1,h*.096,h*.071)
+let center=project(0,0,0),r=project(.85,0,0)[0]-center[0]
+pen.beginPath();pen.ellipse(...center,r,r*.32,0,0,Math.PI*2);pen.fillStyle='#130f27aa';pen.fill()
+paint(gates[kind]);paint(hero)
+}
+return {render,setPixelRatio:n=>scale=Math.min(1.25,n),setSize:(w,h)=>{c.width=w*scale;c.height=h*scale}}
+}
+
+try{if(!c.getContext('webgl2',{alpha:true,antialias:true})&&!c.getContext('webgl',{alpha:true,antialias:true}))throw Error()
+renderer=new T.WebGLRenderer({canvas:c,alpha:true,antialias:true})}
+catch{renderer=software();$('cam').hidden=true;$('touch').classList.add('hot');$('touch').textContent='Dokunarak oyna';$('cam').parentNode.insertAdjacentHTML('afterbegin','<small style="background:#160f32;padding:6px;border-radius:8px">Kamera modu için WebGL gerekiyor.</small>')}
 const scene=new T.Scene(),eye=new T.PerspectiveCamera(54,1,.08,155)
 scene.fog=new T.FogExp2(0xff9d9d,.021)
 function resize(){
