@@ -86,16 +86,31 @@ let e=matrix.elements,x=e[12],z=e[14],y=e[13]
 if(city&&(z>2||z< -64||Math.abs(x)>(6-z)*cam.aspect+6||y>12-z||e[0]>3&&e[10]>50||e[10]>50))return
 if(city&&e[10]>10)return
 m.multiplyMatrices(view,matrix)
-let ps=vertices.map(v=>{pt.copy(v).applyMatrix4(m);return [(1+pt.x)*w*.5,(1-pt.y)*h*.5]})
+let ps=vertices.map(v=>{
+let b=m.elements,x=v.x,y=v.y,z=v.z
+return [b[0]*x+b[4]*y+b[8]*z+b[12],b[1]*x+b[5]*y+b[9]*z+b[13],b[3]*x+b[7]*y+b[11]*z+b[15]]
+})
+if(ps.every(q=>q[2]<.12)||ps.every(q=>q[0]>q[2])||ps.every(q=>q[0]<-q[2])||ps.every(q=>q[1]>q[2]))return
 let fog=1-Math.exp(-.00056*(5-z)**2)
 faces.forEach((f,i)=>{
-let a=ps[f[0]],b=ps[f[1]],q=ps[f[2]]
+// Clip in homogeneous coordinates before the perspective divide.
+let clipped=[]
+for(let k=0;k<4;k++){
+let a=ps[f[k]],b=ps[f[(k+1)%4]]
+if(a[2]>=.12)clipped.push(a)
+if((a[2]>=.12)!=(b[2]>=.12)){
+let r=(.12-a[2])/(b[2]-a[2])
+clipped.push([a[0]+(b[0]-a[0])*r,a[1]+(b[1]-a[1])*r,.12])
+}}
+if(clipped.length<3)return
+let screen=clipped.map(([x,y,wc])=>[(1+x/wc)*w*.5,(1-y/wc)*h*.5])
+let [a,b,q]=screen
 if((b[0]-a[0])*(q[1]-a[1])>=(b[1]-a[1])*(q[0]-a[0]))return
 let light=basic?1:[1,.92,.89,.74,1.12,.67][i]
 let k=color.map((n,j)=>Math.min(255,Math.floor(n*light*(1-fog)+[255,157,157][j]*fog)))
 let dist=city?Math.hypot(x,cam.position.z-z)-Math.max(e[0],e[10])*.38:cam.position.z-z-(i<2?Math.abs(e[10])*.5:i<4?Math.abs(e[2])*.5:0)-y*.078
 if(city&&Math.abs(x)<2)dist+=90
-polys.push([dist,f.map(j=>ps[j]),'rgb('+k.join(',')+')'])
+polys.push([dist,screen,'rgb('+k.join(',')+')'])
 })
 }
 function paint(root){
