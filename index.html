@@ -54,6 +54,11 @@ footer button{flex:1;padding:10px 3px;min-height:clamp(44px,8vh,72px)}
 #tuning #again{width:100%;margin:6px 0;font-size:15px}
 #hint{bottom:5.5%;max-width:94vw}
 @media(max-height:570px){#health{left:2%;bottom:2%;font-size:12px}#hint{bottom:2%;font-size:14px}#progress{bottom:15%}#tracker.large{top:18%}}
+#hit{background:#8435c7;border-color:#e692ff;color:white}
+.purple{color:#ffe063;background:#451977!important}
+#smash{position:fixed;top:32%;font:1000 italic clamp(34px,7vh,68px) system-ui;color:#fff491;text-shadow:0 4px #6a1ea6;pointer-events:none;animation:pop .58s ease-out both}
+@keyframes pop{0%{transform:scale(.45)}32%{transform:scale(1.3)}100%{transform:translateY(-45px);opacity:0}}
+@media(max-width:410px){footer{gap:5px}footer button{font-size:14px;min-width:0}}
 </style>
 <canvas id="art"></canvas>
 <main><header><div id="stats"><svg viewBox="0 0 24 24"><path d="M6 3H18V9Q18 16 12 16T6 9ZM6 5H2Q2 12 7 12M18 5H22Q22 12 17 12M12 16V21M7 21H17"/></svg><span id="score"></span></div>
@@ -61,7 +66,7 @@ footer button{flex:1;padding:10px 3px;min-height:clamp(44px,8vh,72px)}
 <div id="tag"><b>VOLT <i>RUN</i></b><small>ŞEHİR KOŞUSU</small></div>
 <div id="choices"><button id="cam" class="hot"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="M16 10L22 6V18L16 14Z"/></svg>Kamerayla oyna</button><button id="touch"><svg viewBox="0 0 24 24"><path d="M8 12V5A2 2 0 0 1 12 5V11L18 12Q22 13 19 21H10L4 15Q3 12 6 13L8 15ZM4 8Q2 2 8 1"/></svg>Dokunarak oyna</button></div>
 <button id="tracker" hidden aria-label="Kamera görüntüsünü büyüt veya küçült"><video muted autoplay playsinline id="vid"></video><canvas id="bones"></canvas><span><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></span></button><progress hidden id="progress" max="10000"></progress><div hidden id="health"></div><div id="hint" hidden></div>
-<div id="cue" hidden></div><footer hidden id="pads"><button id="run">Koş</button><button id="duck">Eğil ↓</button><button id="leap" class="hot">Zıpla ↑</button></footer>
+<div id="cue" hidden></div><footer hidden id="pads"><button id="run">Koş</button><button id="duck">Eğil ↓</button><button id="leap" class="hot">Zıpla ↑</button><button id="hit">Yumruk</button></footer><div id="smash" hidden>ÇAT!</div>
 </main>
 <dialog id="box"><h2 id="heading"></h2><div id="desc"></div><section hidden id="tuning"><label for="model">Takip modeli</label><select id="model"><option value="auto">Otomatik · Full / Lite</option><option value="0">Lite · hızlı</option><option value="1">Full · dengeli</option><option value="2">Heavy · 28 MB</option></select><button id="again">Hareketlerimi yeniden ölç</button><label for="strideTune">Adım hassasiyeti <output id="strideVal"></output></label><input type="range" min="70" max="140" step="5" id="strideTune"><label for="leapTune">Zıplama hassasiyeti <output id="leapVal"></output></label><input type="range" min="70" max="140" step="5" id="leapTune"><small>Adımların kaçıyorsa ilk ayarı artır. Koşarken zıplıyorsa ikinci ayarı azalt.</small><button id="defaults">Ayarları sıfırla</button></section><button id="ok" class="hot"></button><button id="home">Ana menü</button></dialog>
 <script src="./three.min.js"></script><script src="./pose.js"></script>
@@ -136,7 +141,7 @@ for(let p of polys)polygon(p[1],p[2])
 paint(street);let skyY=project(0,0,-99)[1],fade=pen.createLinearGradient(0,skyY,0,skyY+h*.07);fade.addColorStop(0,"#ffae87");fade.addColorStop(1,"#ffae8700");pen.fillStyle=fade;pen.fillRect(w*.5-h*.048,skyY-1,h*.096,h*.071)
 let center=project(0,0,0),r=project(.85,0,0)[0]-center[0]
 pen.beginPath();pen.ellipse(...center,r,r*.32,0,0,Math.PI*2);pen.fillStyle='#130f27aa';pen.fill()
-paint(gates[kind]);paint(hero)
+paint(gates[kind]);paint(fragments);paint(hero)
 }
 return {render,setPixelRatio:n=>scale=Math.min(1.25,n),setSize:(w,h)=>{c.width=w*scale;c.height=h*scale}}
 }
@@ -230,6 +235,63 @@ glow.push([s*3.36,i?1.2:.5,.36,.13,i?2.3:.92,.04,col])
 for(let j=-3;j<=3;j++)for(let s of [-1,1])glow.push([j*.91+s*.127,y,.35,.395,.115,.025,0xfffee5,(i?1:-1)*s*.73])
 batch(gate,list,lit);batch(gate,glow,flat)
 })
+const bricks=group(),fragments=group(),tiles=[],trim=[],pieces=[]
+gates.push(bricks)
+for(let row=0;row<6;row++){
+let x=-3.45
+while(x<3.44){
+let width=Math.min(3.45-x,x===-3.45&&row%2?.575:1.15)
+let pos=x+width/2,y=.24+row*.48,color=[0x7836cf,0xa74cf6,0x9742eb,0x6630bd][(tiles.length+row)%4]
+tiles.push([pos,y,0,width-.035,.45,.5,color])
+trim.push([pos,y+.19,.253,width-.07,.035,.03,0xe395ff])
+x+=width
+}}
+trim.push([0,1.44,.29,1.46,1.46,.08,0xffdd54,Math.PI/4],[0,1.44,.35,1.31,1.31,.06,0x36134e,Math.PI/4])
+for(let i=0;i<4;i++)trim.push([-.35+i*.214,1.66,.42,.177,.45-Math.abs(i-1)*.05,.08,0xffdb56])
+trim.push([0,1.29,.42,.86,.28,.08,0xffcf51],[.34,1.38,.49,.23,.41,.06,0xfff18a,-.44],[-.02,1.045,.42,.65,.135,.08,0xffaf43])
+batch(bricks,tiles,lit);batch(bricks,trim,flat)
+for(let i=0;i<24;i++)pieces.push(block(fragments,0,0,0,.44,.3,.25,i%4===0?0xffdb59:i%2?0x9d4bef:0xd385ff,true))
+let strike=0,hand=0,queued=false,broken=false,burst=0,origin=0,armTrail=[[],[]]
+function punch(which=0){
+if(mode==='menu'||box.open||strike>0||duck||z)return
+strike=.38;hand=which;tone(235)
+if(kind===2&&!broken&&wall-d<=7.6){queued=true;if(mode==='cam')grace=1.15}
+}
+function shatter(){
+broken=true;queued=false;burst=.62;origin=wall;strike=.32
+tone(95);$('smash').hidden=false
+}
+function debris(){
+fragments.visible=burst>0
+if(!fragments.visible)return
+let t=.62-burst
+pieces.forEach((o,i)=>{
+let dir=i%2?1:-1
+o.position.set(dir*(.15+(i%6)*.24+t*(3+i%7)),.44+(i%5)*.51+t*(1+i%6)-10*t*t,Math.min(2.6,d-origin-t*(2+i%4)))
+o.rotation.set(t*i,t*5,t*dir*7)
+o.scale.set(.49,.34,.3).multiplyScalar(burst/.62)
+})
+}
+function trackArms(p,t){
+if(kind!==2||broken||queued||duck||z||wall-d>11){armTrail=[[],[]];return}
+for(let j=0;j<2;j++){
+let s=p[11+j],e=p[13+j],w=p[15+j]
+if(!visible(s)||!visible(w)||!visible(e)){armTrail[j]=[];continue}
+let length=Math.max(.1,base.hip-base.shoulder),aspect=v.videoWidth/v.videoHeight||1
+let reach=(s.z-w.z)*aspect/length
+let height=(s.y-w.y)/length
+let vector=(a,b)=>[(a.x-b.x)*aspect,a.y-b.y,(a.z-b.z)*aspect]
+let u=vector(s,e),q=vector(w,e)
+let opening=-(u[0]*q[0]+u[1]*q[1]+u[2]*q[2])/(Math.hypot(...u)*Math.hypot(...q)||1)
+let past=armTrail[j].filter(f=>t-f.t<=400)
+let moved=past.some(f=>t-f.t>=35&&reach-f.reach>.32&&(opening-f.opening>.18||height-f.height>.26||reach-f.reach>.68))
+armTrail[j]=[...past,{t,reach,opening,height}]
+if(moved&&height>-.42&&height<.8&&reach>.65&&opening>.27){
+punch(j);armTrail=[[],[]];return
+}
+}
+}
+
 function draw(t){
 let menu=mode=='menu',f=Math.sin(phase),moving=menu?1:Math.min(speed/6,1)
 street.position.z=d%72
@@ -237,14 +299,15 @@ hero.rotation.y=menu?-.32+Math.sin(t)*.08:Math.PI
 hero.scale.y=1-.48*fold
 hero.position.y=z+Math.abs(f)*moving*.092+.02
 hero.rotation.z=f*.046*moving
-arms.forEach((a,i)=>{let k=i?1:-1;a.rotation.x=z?k*1.3:k*f*moving;legs[i].rotation.x=z?k*.77:-k*f*moving*.89})
+arms.forEach((a,i)=>{let k=i?1:-1;let v=hand===i?Math.sin(Math.PI*strike/.38):0
+a.rotation.x=(z?k*1.3:k*f*moving)*(1-v)-v*1.8;a.scale.set(1+v*.65,1+1.3*v,1+v*.65);a.position.x=k*(.49+.26*v);legs[i].rotation.x=z?k*.77:-k*f*moving*.89})
 tail.rotation.y=.72+Math.sin(t*6)*.44;scarf.rotation.z=.18+Math.sin(t*10)*.14
 shadow.scale.setScalar(1-z*.19)
 let gap=wall-d
-gates.forEach((a,i)=>{a.visible=!menu&&i==kind;a.position.z=-gap})
+gates.forEach((a,i)=>{a.visible=!menu&&i==kind&&!broken;a.position.z=-gap})
 eye.position.set(0,menu?2.15:3.42+z*.17,menu?(eye.aspect>1?6.15:5.05):(eye.aspect>1?5.86:5.36))
 eye.rotation.x=menu?-.126:-.302
-renderer.render(scene,eye)
+debris();renderer.render(scene,eye)
 }
 function tone(freq){
 if(muted||!ac)return
@@ -258,7 +321,7 @@ $('tuning').hidden=!(mode=='cam'&&title=='Duraklatıldı');duck=false;$('heading
 box.oncancel=e=>{e.preventDefault();$('home').click()}
 $('home').onclick=()=>{box.close();start('menu')}
 $('more').onclick=()=>{
-if(mode=='menu')modal('Nasıl oynanır?','Telefonu sabitle. Tüm vücudun görünürken 10 saniyelik hareket ayarını takip et. Yerinde koş. Turuncu engelde zıpla, turkuazda dizlerini büküp eğil. Görüntü cihazında kalır. Dokunmatik modda Koş’a bir kez dokun. Zıpla’ya bas veya Eğil’i basılı tut. Klavyede sağ ok, boşluk ve aşağı oku kullan.','Anladım',()=>{},false)
+if(mode=='menu')modal('Nasıl oynanır?','Telefonu sabitle. Tüm vücudun görünürken 10 saniyelik hareket ayarını takip et. Yerinde koş. Mor duvarda YUMRUK yazınca sağ veya sol elini havada öne uzat. Ekrana dokunmana gerek yok. Turuncu engelde zıpla, turkuazda dizlerini büküp eğil. Görüntü cihazında kalır. Dokunmatik modda Koş’a bir kez dokun. Zıpla’ya bas veya Eğil’i basılı tut. Klavyede sağ ok, boşluk ve aşağı oku kullan.','Anladım',()=>{},false)
 else modal('Duraklatıldı','Geçilen engel sayısı '+points,'Devam et',()=>{if(mode=='cam')resetPose()})
 }
 let generation=0,pose,busy=false,base=null,samples=[],side=0,step=-Infinity,drive=0,ready=true,seen=0
@@ -294,10 +357,10 @@ ctx.fillStyle=a.visibility<.58?'#ffb12a':'#fffad3';ctx.fill()
 ctx.lineWidth=u*.65;ctx.strokeStyle='#242142';ctx.stroke()
 }
 }
-function resetPose(){recovering=false;clearMotion();stepTimes=[];lastGood=[];lostAt=null;training=null;$('progress').hidden=mode!=='cam'||!!profile;$('progress').value=0;duck=false;grace=speed=0;tracker.classList.add('large');skeleton(null);base=null;samples=[];side=0;step=-Infinity;drive=0;ready=true;hint.textContent='Tüm vücudun görünsün'}
+function resetPose(){armTrail=[[],[]];recovering=false;clearMotion();stepTimes=[];lastGood=[];lostAt=null;training=null;$('progress').hidden=mode!=='cam'||!!profile;$('progress').value=0;duck=false;grace=speed=0;tracker.classList.add('large');skeleton(null);base=null;samples=[];side=0;step=-Infinity;drive=0;ready=true;hint.textContent='Tüm vücudun görünsün'}
 function stop(){$('health').hidden=$('progress').hidden=true;generation++;v.srcObject?.getTracks().forEach(t=>t.stop());v.srcObject=null;tracker.hidden=true;skeleton(null)}
 function start(m){
-stop();mode=m;resize();held=false;d=speed=z=vy=phase=points=0;wall=19;auto=duck=false;fold=grace=kind=0;$('run').textContent="Koş";$('run').classList.remove("active");resetPose()
+stop();mode=m;resize();held=false;d=speed=z=vy=phase=points=0;wall=19;auto=duck=false;fold=grace=strike=burst=0;kind=2;queued=broken=false;$('smash').hidden=true;$('run').textContent="Koş";$('run').classList.remove("active");resetPose()
 $('tag').hidden=$('choices').hidden=m!='menu';$('pads').hidden=m!='touch';hint.hidden=m!='cam';$('more').textContent=m=='menu'?'?':'Ⅱ';$('more').ariaLabel=m=='menu'?'Nasıl oynanır':'Duraklat'
 if(m!='menu'){sound();tone(600)}
 if(m=='cam'){$('health').hidden=false;$('health').textContent='Kamera';camera(generation)}
@@ -308,11 +371,13 @@ function jump(){if(!z&&mode!='menu'&&!box.open&&!duck){vy=8.65;z=.01;grace=.95;t
 function toggle(){auto=!auto;$('run').textContent=auto?'Dur':'Koş';$('run').classList.toggle('active',auto)}
 $('run').onclick=toggle
 $('leap').onpointerdown=jump
+$('hit').onpointerdown=()=>punch(1-hand)
 $('duck').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);duck=true}
 $('duck').onlostpointercapture=$('duck').onpointerup=$('duck').onpointercancel=()=>duck=false
 onkeydown=e=>{if(mode=='touch'&&!box.open){
 if(['Space','ArrowUp','ArrowDown','ArrowRight','KeyW','KeyS'].includes(e.code))e.preventDefault()
 if(e.repeat)return
+if(e.code==='KeyF')punch(1-hand)
 if(e.code=='ArrowRight'||e.code=='KeyW')toggle()
 if(e.code=='ArrowDown'||e.code=='KeyS')duck=true
 if(e.code=='Space'||e.code=='ArrowUp')jump()
@@ -501,8 +566,10 @@ if(t-standingAt>300){recovering=false;tracker.classList.remove('large');tone(720
 }else standingAt=0
 return
 }
+if(elapsed>300)armTrail=[[],[]];
 if(lostAt!==null&&t-lostAt>300){historyPose=[];airAt=null}
 lostAt=null
+trackArms(p,t)
 let threshold=Math.max(profile.stride,base.jitter*3)*100/prefs.stride
 let signal=Math.abs(k)>=threshold?k:Math.abs(b)>.049*100/prefs.stride?b:Math.abs(flex)>profile.knee&&Math.abs(k)>.009&&flex*k>0?flex:0
 if(!signal&&t-step>550)side=0
@@ -569,6 +636,8 @@ function simulate(dt,now){
 if(box.open)return
 if(mode=='menu'){phase+=dt*7;return}
 if(mode=='cam'&&(!base||recovering||training||switching||now-seen>440))return
+strike=Math.max(0,strike-dt);burst=Math.max(0,burst-dt)
+if(!burst)$('smash').hidden=true
 let goal=mode=='touch'?(auto?8.8:0):drive/19
 if(mode==='cam'&&now-seen>130&&drive&&lastGood.length){
 let recent=lastGood.map(a=>a.drive)
@@ -582,11 +651,12 @@ if(z>0){vy-=18.2*dt;z=Math.max(0,z+vy*dt)}
 fold+=Math.max(-dt*7,Math.min(dt*10,(duck&&!z?1:0)-fold))
 d+=speed*dt;phase+=dt*speed*1.6
 let gap=wall-d
-if(Math.abs(gap)<.51&&(kind?z+2.23*(1-.48*fold)>1.415:z<.94)){
+if(kind===2&&queued&&gap<=1.85)shatter()
+if(Math.abs(gap)<.51&&(kind===2?!broken:kind?z+2.23*(1-.48*fold)>1.415:z<.94)){
 tone(130);let m=mode;if(m=='cam')stop()
 record=Math.max(record,Math.floor(d));try{localStorage.voltCity=record}catch{}
-modal(kind?'Bariyere çarptın':'Engele takıldın',Math.floor(d)+' m  ·  '+points+' engel. '+(kind?'Turkuaz bariyerin altından eğilerek geç.':'Turuncu engelden önce zıpla.'),'Tekrar oyna',()=>start(m))
-}else if(gap<-.55){points++;tone(1050);wall+=Math.max(14,22-points*.55);kind=points<3?points%2:Math.floor(random()*2)}
+modal(kind===2?'Duvara çarptın':kind?'Bariyere çarptın':'Engele takıldın',Math.floor(d)+' m  ·  '+points+' engel. '+(kind===2?'Yumruk yazınca sağ veya sol elini öne uzat.':kind?'Turkuaz bariyerin altından eğilerek geç.':'Turuncu engelden önce zıpla.'),'Tekrar oyna',()=>start(m))
+}else if(gap<-.55){points++;tone(1050);wall+=Math.max(14,22-points*.55);kind=points<4?points-1:Math.floor(random()*3);broken=queued=false;armTrail=[[],[]]}
 }
 function frame(now){
 let dt=Math.min(.1,(now-last)/1000);last=now
@@ -596,11 +666,12 @@ draw(now/1000)
 $('score').textContent=mode=='menu'?'Rekor '+record+' m':Math.floor(d)+' m · '+points+' engel'
 let a=$('cue'),gap=wall-d,wait=mode=='touch'&&!auto&&speed<.2
 a.hidden=mode=='menu'||box.open||mode=='cam'&&(!base||recovering||training||switching||now-seen>440)
-a.className=kind?'blue':'red'
-a.textContent=wait?'Koş’a dokun':gap<(mode=='cam'?6.2:5.9)?kind?'↓ EĞİL':'↑ ZIPLA':(kind?'↓ Eğil':'↑ Zıpla')+'  ·  '+Math.ceil(gap)+' m'
+a.className=kind===2?'purple':kind?'blue':'red'
+a.textContent=wait?'Koş’a dokun':kind===2?(broken?'Kırıldı!':queued?'Hazır!':gap<=7.4?'YUMRUK!':'Yumruk · '+Math.ceil(gap)+' m'):gap<(mode=='cam'?6.2:5.9)?kind?'↓ EĞİL':'↑ ZIPLA':(kind?'↓ Eğil':'↑ Zıpla')+'  ·  '+Math.ceil(gap)+' m'
 requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
 </script></html>
+
 
 
